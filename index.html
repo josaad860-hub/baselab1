@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BaseLab – Number System Converter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#eef1f6; --ink:#18213a; --muted:#5d6782; --rule:#d6dce7;
+    --panel:#141b2d; --panel2:#1d2640; --panel-line:#2c3756; --panel-text:#c7cfe2;
+    --amber:#ffb020; --amber-dim:#3a3424;
+    --dec:#2563eb; --bin:#0f9d76; --oct:#7c3aed; --hex:#d9690b; --err:#e5484d;
+    --sans:"IBM Plex Sans","Segoe UI",Tahoma,Arial,sans-serif;
+    --mono:"IBM Plex Mono",Consolas,"Courier New",monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.45}
+  button{font-family:inherit;cursor:pointer}
+  :focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+
+  /* ---------- one-screen layout ---------- */
+  .app{height:100vh;display:grid;grid-template-rows:auto 1fr;gap:14px;padding:14px 20px 18px;max-width:1500px;margin:0 auto}
+  .main{display:grid;grid-template-columns:440px minmax(0,1fr);gap:16px;min-height:0}
+  .right{display:grid;grid-template-rows:auto minmax(0,1fr);gap:14px;min-height:0}
+
+  /* top bar */
+  .top{display:flex;align-items:center;gap:12px}
+  .top svg{width:34px;height:34px}
+  .top h1{margin:0;font-size:22px;font-weight:700;letter-spacing:-.3px}
+  .top p{margin:0;font-size:13px;color:var(--muted)}
+  .cpp{margin-left:auto;font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px}
+  .cpp b{font-family:var(--mono);color:var(--ink);background:#fff;border:1px solid var(--rule);padding:1px 7px;border-radius:6px;font-weight:600}
+
+  /* input panel (left) */
+  .panel{background:var(--panel);color:var(--panel-text);border-radius:18px;padding:22px;display:flex;flex-direction:column;gap:16px;
+         min-height:0;overflow:auto;box-shadow:0 18px 36px -24px rgba(20,27,45,.6)}
+  .field-label{font-size:13px;color:#8d97b3;margin:0 0 7px;display:block}
+  .bases{display:grid;grid-template-columns:repeat(4,1fr);background:var(--panel2);border:1px solid var(--panel-line);border-radius:12px;padding:4px;gap:4px}
+  .bases button{border:0;background:transparent;color:var(--panel-text);padding:8px 6px;border-radius:9px;font-size:15px;font-weight:500;line-height:1.2}
+  .bases button small{display:block;font-family:var(--mono);font-size:11px;color:#7f89a6}
+  .bases button:hover{background:#25304f}
+  .bases button[aria-pressed=true]{background:var(--c);color:#fff}
+  .bases button[aria-pressed=true] small{color:rgba(255,255,255,.8)}
+  .entry{position:relative}
+  .entry input{width:100%;background:var(--panel2);border:2px solid var(--panel-line);color:var(--amber);border-radius:12px;
+               font-family:var(--mono);font-size:40px;font-weight:500;padding:8px 86px 8px 16px;outline:none;letter-spacing:1px}
+  .entry input::placeholder{color:#3d4766}
+  .entry input:focus{border-color:var(--amber)}
+  .entry input.bad{color:#ff8a8d;border-color:var(--err)}
+  .entry .sub{position:absolute;right:16px;bottom:22px;font-family:var(--mono);font-size:14px;color:#7f89a6}
+  .hint{margin:-6px 0 0;font-size:14px;min-height:21px;color:#8d97b3}
+  .hint.err{color:#ff8a8d}
+  .hint code{font-family:var(--mono);color:var(--panel-text);background:var(--panel2);padding:1px 6px;border-radius:5px}
+  .examples{display:flex;flex-wrap:wrap;gap:6px}
+  .examples button{border:1px solid var(--panel-line);background:transparent;color:var(--panel-text);border-radius:8px;padding:4px 9px;font-family:var(--mono);font-size:14px}
+  .examples button sub{font-size:10px;color:#7f89a6}
+  .examples button:hover{border-color:var(--amber);color:var(--amber)}
+
+  /* LED register */
+  .register{border-top:1px solid var(--panel-line);padding-top:14px}
+  .register p{margin:0 0 4px;font-size:14px}
+  .register small{display:block;font-size:12px;color:#7f89a6;margin-bottom:12px}
+  .leds{display:flex;flex-wrap:wrap;gap:10px 12px}
+  .nibble{display:flex;flex-direction:column;align-items:center;gap:4px}
+  .nibble-bits,.exp{display:flex;gap:4px}
+  .led{width:21px;height:21px;border-radius:50%;border:0;padding:0;background:var(--amber-dim);box-shadow:inset 0 2px 3px rgba(0,0,0,.5);transition:background .15s,box-shadow .15s}
+  .led[aria-pressed=true]{background:radial-gradient(circle at 35% 35%,#ffe2a1,var(--amber) 55%,#d98a00);box-shadow:0 0 10px rgba(255,176,32,.65)}
+  .led:hover{outline:2px solid #4a5578;outline-offset:2px}
+  .exp span{width:21px;text-align:center;font-family:var(--mono);font-size:10px;color:#6d7795}
+  .nib-hex{font-family:var(--mono);font-size:12px;color:var(--panel-text);background:var(--panel2);border:1px solid var(--panel-line);border-radius:5px;padding:0 8px}
+  .nib-hex.zero{color:#56607e}
+  @media(prefers-reduced-motion:reduce){.led{transition:none}}
+
+  /* readouts (right top) */
+  .readouts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+  .readout{background:#fff;border:1px solid var(--rule);border-radius:12px;padding:12px 14px 10px;position:relative;min-width:0;display:flex;flex-direction:column;gap:4px}
+  .readout:before{content:"";position:absolute;left:14px;right:14px;top:0;height:3px;background:var(--c);border-radius:0 0 3px 3px}
+  .readout.is-input{border-color:var(--c);box-shadow:0 0 0 1px var(--c)}
+  .readout h2{margin:2px 0 0;font-size:14px;font-weight:600;color:var(--c);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .readout h2 small{font-weight:400;color:var(--muted);font-size:12px}
+  .readout .you{font-size:11px;color:#fff;background:var(--c);border-radius:5px;padding:0 6px;font-weight:500}
+  .readout .value{font-family:var(--mono);font-size:26px;font-weight:600;line-height:1.2;word-break:break-all}
+  .readout .value.long{font-size:17px}
+  .readout .value sub{font-size:12px;font-weight:400;color:var(--muted);margin-left:2px}
+  .readout .value.empty{color:#b3bacb}
+  .readout .actions{display:flex;gap:6px;margin-top:auto;padding-top:4px}
+  .readout .actions button{border:1px solid var(--rule);background:#f6f8fb;color:var(--ink);font-size:12px;padding:3px 9px;border-radius:7px}
+  .readout .actions button:hover{border-color:var(--c);color:var(--c)}
+
+  /* steps (right bottom) */
+  .sheet{background:#fff;border:1px solid var(--rule);border-radius:16px;display:flex;flex-direction:column;min-height:0}
+  .sheet-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:16px 22px 12px;border-bottom:1px solid #edf0f5}
+  .sheet-head h2{margin:0;font-size:18px}
+  .targets{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+  .targets span{font-size:14px;color:var(--muted);align-self:center;margin-right:4px}
+  .targets button{border:1px solid var(--rule);background:#fff;color:var(--ink);border-radius:8px;padding:5px 12px;font-size:14px;font-weight:500}
+  .targets button:hover{border-color:var(--c)}
+  .targets button[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#fff}
+  .steps{overflow:auto;padding:4px 22px 18px;flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 28px;align-content:start}
+  .steps.single{grid-template-columns:minmax(0,1fr)}
+  .stage{display:grid;grid-template-columns:30px 1fr;gap:0 12px;margin-top:14px;align-content:start}
+  .stage .num{width:30px;height:30px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:600;font-size:14px}
+  .stage h3{margin:3px 0 2px;font-size:16px}
+  .stage .how{margin:0 0 10px;color:var(--muted);font-size:14px}
+  .stage .body{grid-column:2;min-width:0}
+  .terms{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-family:var(--mono)}
+  .term{border:1px solid var(--rule);border-radius:8px;padding:5px 9px;text-align:center;background:#f8f9fc}
+  .term .t{font-size:15px}
+  .term .t b{color:var(--c)}
+  .term .v{font-size:12px;color:var(--muted)}
+  .plus{color:var(--muted)}
+  .sum{font-family:var(--mono);font-size:18px;margin-top:10px}
+  .sum b{color:var(--dec)}
+  .divwrap{display:flex;gap:10px}
+  .divs{flex:1;border-collapse:collapse;font-family:var(--mono);font-size:15px}
+  .divs th{font-family:var(--sans);font-weight:500;color:var(--muted);font-size:12px;text-align:left;padding:4px 10px;border-bottom:1px solid var(--rule)}
+  .divs td{padding:5px 10px;border-bottom:1px solid #edf0f5}
+  .divs td.r{font-weight:600;color:var(--c);font-size:17px}
+  .divs td.r small{color:var(--muted);font-weight:400;font-size:12px}
+  .up{width:22px;display:flex;flex-direction:column;align-items:center;padding-top:26px}
+  .up i{flex:1;width:2px;background:var(--c);position:relative}
+  .up i:before{content:"";position:absolute;left:-5px;top:-8px;border:6px solid transparent;border-bottom:8px solid var(--c);border-top:0}
+  .readnote{font-size:13px;color:var(--muted);margin:6px 0 0}
+  .answer{grid-column:1/-1;margin-top:14px;padding:12px 16px;border-radius:12px;background:#f3f5fa;font-family:var(--mono);font-size:22px;display:flex;flex-wrap:wrap;gap:10px;align-items:baseline;word-break:break-all}
+  .answer b{color:var(--c);font-weight:600}
+  .answer sub{font-size:12px;color:var(--muted)}
+  .empty-note{color:var(--muted);margin:16px 0 0}
+
+  /* smaller screens: normal scrolling page */
+  @media(max-width:1100px){
+    .app{height:auto}
+    .main{grid-template-columns:1fr}
+    .readouts{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .steps{grid-template-columns:1fr}
+  }
+  @media(max-width:520px){
+    .app{padding:12px}
+    .readouts{grid-template-columns:1fr}
+    .cpp{display:none}
+    .entry input{font-size:30px}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="top">
+    <svg viewBox="0 0 40 40" aria-hidden="true">
+      <rect width="40" height="40" rx="10" fill="#141b2d"/>
+      <circle cx="12" cy="14" r="4" fill="#ffb020"/><circle cx="20" cy="14" r="4" fill="#3a3424"/><circle cx="28" cy="14" r="4" fill="#ffb020"/>
+      <circle cx="12" cy="26" r="4" fill="#3a3424"/><circle cx="20" cy="26" r="4" fill="#ffb020"/><circle cx="28" cy="26" r="4" fill="#ffb020"/>
+    </svg>
+    <div>
+      <h1>BaseLab</h1>
+      <p>Number system converter for CS101, Horus University</p>
+    </div>
+    <div class="cpp">Conversions run in <b>C++</b> compiled to WebAssembly</div>
+  </header>
+
+  <div class="main">
+    <!-- LEFT: input -->
+    <section class="panel" aria-label="Number input">
+      <div>
+        <span class="field-label" id="baseLabel">Your number is written in</span>
+        <div class="bases" id="bases" role="group" aria-labelledby="baseLabel">
+          <button data-base="10" style="--c:var(--dec)">Decimal<small>base 10</small></button>
+          <button data-base="2"  style="--c:var(--bin)">Binary<small>base 2</small></button>
+          <button data-base="8"  style="--c:var(--oct)">Octal<small>base 8</small></button>
+          <button data-base="16" style="--c:var(--hex)">Hex<small>base 16</small></button>
+        </div>
+      </div>
+      <div class="entry">
+        <label class="field-label" for="num">Type the number</label>
+        <input id="num" type="text" autocomplete="off" spellcheck="false" placeholder="45">
+        <span class="sub" id="numBase">base 10</span>
+      </div>
+      <p class="hint" id="hint" aria-live="polite"></p>
+      <div>
+        <span class="field-label">Or try an example</span>
+        <div class="examples">
+          <button data-b="10" data-v="45">45<sub>10</sub></button>
+          <button data-b="10" data-v="255">255<sub>10</sub></button>
+          <button data-b="10" data-v="2026">2026<sub>10</sub></button>
+          <button data-b="2"  data-v="101101">101101<sub>2</sub></button>
+          <button data-b="8"  data-v="755">755<sub>8</sub></button>
+          <button data-b="16" data-v="2D">2D<sub>16</sub></button>
+          <button data-b="16" data-v="FF">FF<sub>16</sub></button>
+        </div>
+      </div>
+      <div class="register">
+        <p>The number in memory, bit by bit. Click a light to flip it.</p>
+        <small id="regInfo"></small>
+        <div class="leds" id="leds"></div>
+      </div>
+    </section>
+
+    <!-- RIGHT: results + steps -->
+    <div class="right">
+      <section class="readouts" id="readouts" aria-live="polite"></section>
+
+      <section class="sheet">
+        <div class="sheet-head">
+          <h2>How it's solved</h2>
+          <div class="targets" id="targets" role="group" aria-label="Target system">
+            <span>Convert to</span>
+            <button data-base="2"  style="--c:var(--bin)">Binary</button>
+            <button data-base="8"  style="--c:var(--oct)">Octal</button>
+            <button data-base="16" style="--c:var(--hex)">Hexadecimal</button>
+            <button data-base="10" style="--c:var(--dec)">Decimal</button>
+          </div>
+        </div>
+        <div class="steps" id="steps"></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+// The C++ code (converter.cpp) compiled to WebAssembly, embedded so the page
+// also works when opened directly from the computer (no server needed).
+const WASM_BASE64 = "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";
+
+const BASES = {
+  10: { name: "Decimal",     color: "var(--dec)", digits: "0–9",         ph: "45" },
+  2:  { name: "Binary",      color: "var(--bin)", digits: "0 and 1",     ph: "101101" },
+  8:  { name: "Octal",       color: "var(--oct)", digits: "0–7",         ph: "55" },
+  16: { name: "Hexadecimal", color: "var(--hex)", digits: "0–9 and A–F", ph: "2D" },
+};
+const ORDER = [10, 2, 8, 16];
+
+let cpp = null, fromBase = 10, toBase = 2, out = null;
+const $ = id => document.getElementById(id);
+
+async function loadCpp(){
+  const bytes = Uint8Array.from(atob(WASM_BASE64), c => c.charCodeAt(0));
+  cpp = (await WebAssembly.instantiate(bytes, {})).instance.exports;
+}
+
+// ---------- talk to C++ ----------
+function sendInput(text){ cpp.clearInput(); for (const ch of text) cpp.addChar(ch.charCodeAt(0)); }
+function convertTo(base){
+  const len = cpp.fromDecimal(base); let s = "";
+  for (let i = 0; i < len; i++) s += String.fromCharCode(cpp.getOutputChar(i));
+  return s;
+}
+function cppConvert(text, from, to){ sendInput(text); return cpp.toDecimal(from) === 1 ? convertTo(to) : null; }
+const digitChar = v => v < 10 ? String(v) : String.fromCharCode(55 + v);
+
+// ---------- state changes ----------
+function setFrom(base, keepValue){
+  if (keepValue && out) $("num").value = out[base];
+  fromBase = base;
+  document.querySelectorAll("#bases button").forEach(b => b.setAttribute("aria-pressed", +b.dataset.base === base));
+  $("num").placeholder = BASES[base].ph;
+  $("numBase").textContent = "base " + base;
+  if (toBase === base) toBase = base === 2 ? 10 : 2;
+  render();
+}
+function setTo(base){ toBase = base; render(); }
+
+// ---------- main render ----------
+function render(){
+  if (!cpp) return;
+  document.querySelectorAll("#targets button").forEach(b => {
+    b.setAttribute("aria-pressed", +b.dataset.base === toBase);
+    b.hidden = +b.dataset.base === fromBase;
+  });
+
+  const text = $("num").value.trim().toUpperCase();
+  sendInput(text);
+  const status = cpp.toDecimal(fromBase);
+  const hint = $("hint");
+  $("num").classList.toggle("bad", status < 0);
+  hint.className = "hint" + (status < 0 ? " err" : "");
+
+  if (status === 1){
+    out = {}; ORDER.forEach(b => out[b] = convertTo(b));
+    hint.innerHTML = `${BASES[fromBase].name} uses the digits <code>${BASES[fromBase].digits}</code>`;
+  } else {
+    out = null;
+    if (status === 0) hint.innerHTML = `Type a ${BASES[fromBase].name.toLowerCase()} number using <code>${BASES[fromBase].digits}</code>`;
+    if (status === -1){
+      const i = cpp.firstInvalid(fromBase);
+      hint.innerHTML = `“${text[i]}” isn't a ${BASES[fromBase].name.toLowerCase()} digit. Use only <code>${BASES[fromBase].digits}</code>`;
+    }
+    if (status === -2) hint.textContent = "That number is too large. The biggest accepted is 9,007,199,254,740,991.";
+  }
+  renderLeds(); renderReadouts(); renderSteps(text);
+}
+
+// ---------- LED register ----------
+function renderLeds(){
+  const bin = out ? out[2] : "0";
+  const width = bin.length <= 8 ? 8 : bin.length <= 16 ? 16 : bin.length <= 32 ? 32 : 64;
+  const bits = bin.padStart(width, "0");
+  let html = "";
+  for (let g = 0; g < width; g += 4){
+    const nib = bits.slice(g, g + 4), hex = parseInt(nib, 2).toString(16).toUpperCase();
+    html += `<div class="nibble"><div class="nibble-bits">`;
+    for (let j = 0; j < 4; j++){
+      const k = width - 1 - (g + j);
+      html += `<button class="led" data-k="${k}" aria-pressed="${nib[j] === "1"}" aria-label="Bit ${k}" title="2^${k}"></button>`;
+    }
+    html += `</div><div class="exp">${[0,1,2,3].map(j => `<span>${width - 1 - (g + j)}</span>`).join("")}</div>
+             <span class="nib-hex ${hex === "0" ? "zero" : ""}" title="These 4 bits as one hex digit">${hex}</span></div>`;
+  }
+  $("leds").innerHTML = html;
+  const ones = [...bin].filter(c => c === "1").length;
+  $("regInfo").textContent = out ? `${width}-bit register, ${ones} bit${ones === 1 ? "" : "s"} on. Each group of 4 bits is one hex digit.` : `${width}-bit register`;
+  document.querySelectorAll(".led").forEach(l => l.onclick = () => flipBit(+l.dataset.k, bits, width));
+}
+
+// Flip one bit, then let C++ turn the new binary into the user's base
+function flipBit(k, bits, width){
+  const i = width - 1 - k;
+  const nb = (bits.slice(0, i) + (bits[i] === "1" ? "0" : "1") + bits.slice(i + 1)).replace(/^0+(?=.)/, "");
+  const v = cppConvert(nb, 2, fromBase);
+  if (v === null) return;
+  $("num").value = v;
+  render();
+  document.querySelector(`.led[data-k="${k}"]`)?.focus();
+}
+
+// ---------- readouts ----------
+function renderReadouts(){
+  $("readouts").innerHTML = ORDER.map(b => {
+    const info = BASES[b], v = out ? out[b] : "—", mine = b === fromBase;
+    return `<article class="readout ${mine ? "is-input" : ""}" style="--c:${info.color}">
+      <h2>${info.name} <small>base ${b}</small>${mine && out ? '<span class="you">Your input</span>' : ""}</h2>
+      <div class="value ${out ? (v.length > 12 ? "long" : "") : "empty"}">${v}${out ? `<sub>${b}</sub>` : ""}</div>
+      ${out ? `<div class="actions"><button data-copy="${v}">Copy</button>${mine ? "" : `<button data-use="${b}">Use as input</button>`}</div>` : ""}
+    </article>`;
+  }).join("");
+  document.querySelectorAll("[data-copy]").forEach(btn => btn.onclick = () => {
+    navigator.clipboard?.writeText(btn.dataset.copy);
+    btn.textContent = "Copied"; setTimeout(() => btn.textContent = "Copy", 1200);
+  });
+  document.querySelectorAll("[data-use]").forEach(btn => btn.onclick = () => setFrom(+btn.dataset.use, true));
+}
+
+// ---------- steps ----------
+function renderSteps(text){
+  const box = $("steps");
+  if (!out){
+    box.className = "steps single";
+    box.innerHTML = `<p class="empty-note">Type a number, flip a light, or pick an example to see the working.</p>`;
+    return;
+  }
+  const F = BASES[fromBase], T = BASES[toBase], dec = cpp.getDecimal();
+  let html = "", n = 1, stages = 0;
+
+  if (fromBase !== 10){
+    const len = text.length, shown = Math.min(len, 16);
+    let terms = "";
+    for (let i = 0; i < shown; i++){
+      const pos = len - 1 - i, d = cpp.getDigitValue(i);
+      const val = BigInt(d) * (BigInt(fromBase) ** BigInt(pos));
+      terms += (i ? '<span class="plus">+</span>' : "") +
+        `<div class="term"><div class="t"><b>${text[i]}</b>×${fromBase}<sup>${pos}</sup></div><div class="v">${val}</div></div>`;
+    }
+    if (len > shown) terms += '<span class="plus">+ …</span>';
+    html += `<div class="stage" style="--c:${F.color}"><span class="num">${n++}</span>
+      <div><h3>${F.name} to decimal</h3><p class="how">Multiply each digit by ${fromBase} raised to its position, then add.</p></div>
+      <div class="body"><div class="terms">${terms}</div><div class="sum">= <b>${dec}</b><sub>10</sub></div></div></div>`;
+    stages++;
+  }
+
+  if (toBase !== 10){
+    cpp.fromDecimal(toBase);
+    const count = cpp.getStepCount();
+    let body;
+    if (count === 0) body = `<p class="how">Zero is 0 in every number system.</p>`;
+    else {
+      let rows = "";
+      for (let i = 0; i < count; i++){
+        const r = cpp.getStepRemainder(i);
+        rows += `<tr><td>${cpp.getStepDividend(i)} ÷ ${toBase}</td><td>${cpp.getStepQuotient(i)}</td>
+                 <td class="r">${r}${toBase === 16 && r > 9 ? ` <small>= ${digitChar(r)}</small>` : ""}</td></tr>`;
+      }
+      body = `<div class="divwrap"><table class="divs"><tr><th>Divide</th><th>Quotient</th><th>Remainder</th></tr>${rows}</table>
+              <div class="up" aria-hidden="true"><i></i></div></div>
+              <p class="readnote">Read the remainders from the bottom up.</p>`;
+    }
+    html += `<div class="stage" style="--c:${T.color}"><span class="num">${n++}</span>
+      <div><h3>Decimal to ${T.name.toLowerCase()}</h3><p class="how">Divide by ${toBase} until the quotient is 0, keeping each remainder.</p></div>
+      <div class="body">${body}</div></div>`;
+    stages++;
+  }
+
+  html = `<div class="answer" style="--c:${T.color}"><span>${text}<sub>${fromBase}</sub></span><span>=</span><b>${out[toBase]}<sub>${toBase}</sub></b></div>` + html;
+  box.className = "steps" + (stages < 2 ? " single" : "");
+  box.innerHTML = html;
+}
+
+// ---------- events ----------
+document.querySelectorAll("#bases button").forEach(b => b.onclick = () => setFrom(+b.dataset.base));
+document.querySelectorAll("#targets button").forEach(b => b.onclick = () => setTo(+b.dataset.base));
+document.querySelectorAll(".examples button").forEach(b => b.onclick = () => { $("num").value = b.dataset.v; setFrom(+b.dataset.b); });
+$("num").addEventListener("input", () => {
+  const el = $("num"), pos = el.selectionStart;
+  el.value = el.value.toUpperCase(); el.setSelectionRange(pos, pos);
+  render();
+});
+
+loadCpp().then(() => { $("num").value = "45"; setFrom(10); })
+         .catch(e => { $("hint").textContent = "BaseLab couldn't load its C++ code: " + e; });
+</script>
+</body>
+</html>
